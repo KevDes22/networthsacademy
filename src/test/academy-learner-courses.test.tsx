@@ -62,6 +62,49 @@ describe("Enrolled course content", () => {
     expect(screen.getByText("Second lesson body").closest("details")).not.toHaveAttribute("open");
   });
 
+  it("plays a YouTube link inside the open lesson and removes the player on close", async () => {
+    openCourse([
+      {
+        id: "module",
+        title: "Module 1",
+        description: "",
+        lessons: [
+          {
+            id: "video",
+            title: "Video lesson",
+            lesson_type: "video",
+            video_url: "https://youtu.be/M7lc1UVf-VE?t=30",
+          },
+          {
+            id: "preview",
+            title: "Second video",
+            lesson_type: "video",
+            video_url: "https://example.org/lesson.mp4?token=example",
+          },
+        ],
+      },
+    ]);
+
+    const player = await screen.findByTitle("Video lesson");
+    expect(player).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?playsinline=1&start=30&autoplay=1&mute=1",
+    );
+    expect(screen.queryByLabelText("Second video")).not.toBeInTheDocument();
+
+    const details = player.closest("details")!;
+    details.open = false;
+    fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(screen.queryByTitle("Video lesson")).not.toBeInTheDocument());
+
+    const second = screen.getByText("Second video").closest("details")!;
+    second.open = true;
+    fireEvent(second, new Event("toggle"));
+    const video = await screen.findByLabelText("Second video");
+    expect(video).toHaveAttribute("src", "https://example.org/lesson.mp4?token=example");
+    expect(video).toHaveAttribute("autoplay");
+  });
+
   it("shows enrollment succeeded when there are no published lessons", async () => {
     openCourse([]);
     expect(await screen.findByRole("status", { name: "" })).toBeInTheDocument();

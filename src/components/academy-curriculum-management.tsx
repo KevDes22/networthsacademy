@@ -1,3 +1,4 @@
+import { LessonVideo } from "@/components/academy-lesson-video";
 import { ModuleQuizEditor } from "@/components/academy-module-quiz-editor";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -707,6 +708,9 @@ export function CourseCurriculumManagement({
                       setLessonForm((current) => ({ ...current, video_url: event.target.value }))
                     }
                   />
+                  <span className="mt-2 block font-normal text-muted-foreground">
+                    YouTube, Vimeo, and direct video file links can play inside the lesson.
+                  </span>
                 </label>
                 <MaterialFileField
                   label="Or upload a video"
@@ -962,14 +966,7 @@ function LessonPreview({
       {lessonType === "video" &&
         videoUrl &&
         (isSecureVideoUrl(videoUrl) ? (
-          <a
-            href={videoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-primary underline"
-          >
-            Open external video
-          </a>
+          <LessonVideo title={title || "Lesson video"} videoUrl={videoUrl} />
         ) : (
           <p className="text-sm">Enter a valid HTTPS video link.</p>
         ))}

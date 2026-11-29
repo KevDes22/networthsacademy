@@ -9,7 +9,7 @@ import {
   listMyCourses,
   readEnrolledCourse,
 } from "@/lib/academy-enrollment.functions";
-import { isSecureVideoUrl } from "@/lib/academy-curriculum";
+import { LessonVideo } from "@/components/academy-lesson-video";
 
 import { updateCourseCertification } from "@/lib/academy-certification.functions";
 
@@ -65,6 +65,7 @@ export function LearnerCourses({ userId }: { userId: string }) {
     certification.query.data?.modules.map((module) => [module.sectionId, module]),
   );
   const modules = course.data?.sections ?? [];
+  const [lessonOpen, setLessonOpen] = useState<Record<string, boolean>>({});
   const [selection, setSelection] = useState<{
     courseId: string;
     sectionId: string;
@@ -196,7 +197,15 @@ export function LearnerCourses({ userId }: { userId: string }) {
                   {section.lessons.map((lesson, lessonIndex) => (
                     <details
                       key={lesson.id}
-                      open={lessonIndex === 0}
+                      open={lessonOpen[lesson.id] ?? lessonIndex === 0}
+                      onToggle={(event) => {
+                        const open = event.currentTarget.open;
+                        setLessonOpen((current) =>
+                          (current[lesson.id] ?? lessonIndex === 0) === open
+                            ? current
+                            : { ...current, [lesson.id]: open },
+                        );
+                      }}
                       className="mt-4 border-t border-border pt-4"
                     >
                       <summary className="cursor-pointer font-medium">{lesson.title}</summary>
@@ -210,15 +219,9 @@ export function LearnerCourses({ userId }: { userId: string }) {
                       )}
                       {lesson.lesson_type === "video" &&
                         lesson.video_url &&
-                        isSecureVideoUrl(lesson.video_url) && (
-                          <a
-                            className="mt-3 inline-block text-primary underline"
-                            href={lesson.video_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Open video
-                          </a>
+                        section.id === activeSectionId &&
+                        (lessonOpen[lesson.id] ?? lessonIndex === 0) && (
+                          <LessonVideo title={lesson.title} videoUrl={lesson.video_url} autoplay />
                         )}
                       {lesson.file_name && (
                         <LessonDownload lessonId={lesson.id} fileName={lesson.file_name} />
