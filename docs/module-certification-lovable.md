@@ -23,3 +23,6 @@ Only published sections with a configured quiz count as assessed modules for cer
 - **New deployment:** The reference SQL in this folder contains the same eligibility rule; use it when initially setting up module certification.
 
 After applying the patch, reload the learner's course. In the reported course, the introductory “Start here” section without a quiz should no longer appear in the certificate requirements, and the progress should read 6 of 6 assessed modules passed. Then request the certificate and verify it appears under **Certificates**. Do not treat the UI change as complete until the SQL has been applied successfully.
+### Quiz question response compatibility
+
+The learner certification RPC must return each quiz question's `type` as well as its prompt. Multiple-choice questions include their `choices` array; fill-in and essay questions do not require choices. The certificate eligibility patch includes this response shape so the frontend does not incorrectly parse every question as multiple-choice. If the patch was run before this response-shape correction, run the latest version again.
