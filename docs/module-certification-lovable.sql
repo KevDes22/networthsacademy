@@ -195,8 +195,13 @@ BEGIN
         'score', CASE WHEN p.quiz_revision = q.revision THEN p.score END,
         'quiz', CASE WHEN p.completed_at IS NOT NULL THEN
           jsonb_build_object('revision', q.revision, 'passPercent', q.pass_percent,
-            'questions', (SELECT jsonb_agg(jsonb_build_object('prompt', item.value -> 'prompt',
-              'choices', item.value -> 'choices') ORDER BY item.position)
+            'questions', (SELECT jsonb_agg(jsonb_build_object(
+              'type', coalesce(item.value -> 'type',
+                CASE WHEN jsonb_typeof(item.value -> 'choices') = 'array'
+                  THEN '"multiple_choice"'::jsonb ELSE '"essay"'::jsonb END),
+              'prompt', item.value -> 'prompt',
+              'choices', item.value -> 'choices'
+            ) ORDER BY item.position)
               FROM jsonb_array_elements(q.questions) WITH ORDINALITY item(value, position)))
           END
       ) ORDER BY s.position, s.created_at, s.id
