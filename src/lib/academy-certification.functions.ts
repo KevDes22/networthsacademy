@@ -87,36 +87,59 @@ export const updateCourseCertification = createServerFn({ method: "POST" })
     });
     if (result.error) throw certificationError(result.error);
     const certification = courseCertification.parse(result.data);
-    const submittedModule = certification.modules.find(
-      (module) => module.sectionId === data.sectionId,
-    );
-    const requiresManualGrading = submittedModule?.quiz?.questions.some(
-      (question) => question.type === "essay",
-    ) ?? false;
-    if (data.operation === "submit" && requiresManualGrading) {
-      // The RPC has already saved the submission. Notification failure must
-      // never turn a successful quiz into a failed submission.
-      try {
-        const notification = new URLSearchParams({
-          _subject: "New quiz submission — Networths Academy",
-          message: "Hey! A student at Networths Academy has just submitted quiz answers requiring your review. Please grade the submission within 24 hours.",
-          review_url: "https://networthsacademy.lovable.app/instructor/courses",
-        });
-        const response = await fetch("https://formspree.io/f/mwlodwld", {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-          body: notification.toString(),
-          signal: AbortSignal.timeout(10000),
-        });
-        if (!response.ok) {
-          const detail = await response.text().catch(() => "");
-          console.error("Formspree quiz notification failed:", response.status, detail.slice(0, 500));
+    // Diagnostic version is returned for every operation; no notification is
+    // sent on reads, refreshes, or automatically graded quizzes.
+    let notification = {
+      version: "formspree-diag-1",
+      status: "not_attempted",
+      httpStatus: null as number | null,
+      reason: data.operation === "submit" ? "No pending manual review detected" : "Not a new submission",
+    };
+    if (data.operation === "submit") {
+      const submittedModule = certification.modules.find(
+        (module) => module.sectionId === data.sectionId,
+      );
+      if (submittedModule?.pendingReview) {
+        notification = { ...notification, status: "failed", reason: "Request did not complete" };
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+          const body = new URLSearchParams({
+            message: "Hey! A student at Networths Academy has just submitted quiz answers requiring your review. Please grade the submission within 24 hours.",
+            _subject: "New quiz submission — Networths Academy",
+            review_url: "https://networthsacademy.lovable.app/instructor/courses",
+          });
+          const response = await fetch("https://formspree.io/f/mwlodwld", {
+            method: "POST",
+            headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString(),
+            signal: controller.signal,
+          });
+          notification.httpStatus = response.status;
+          const result = await response.json().catch(() => null);
+          if (response.ok && result?.ok === true) {
+            notification.status = "accepted";
+            notification.reason = "Formspree acknowledged the submission";
+          } else {
+            notification.reason = response.ok
+              ? "Unexpected provider response"
+              : "Formspree rejected the request";
+          }
+        } catch (error) {
+          notification.reason = controller.signal.aborted
+            ? "Request timed out"
+            : error instanceof Error && error.name === "TypeError"
+              ? "Network request failed"
+              : "Server request failed";
+        } finally {
+          clearTimeout(timeout);
         }
-      } catch (error) {
-        console.error("Formspree quiz notification delivery failed:", error);
+      } else if (!submittedModule) {
+        notification.reason = "Submitted module missing from certification response";
       }
+      console.info("Quiz notification diagnostic", notification);
     }
-    return certification;
+    return { ...certification, notification };
   });
 
 export const listAcademyCertificates = createServerFn({ method: "POST" })
