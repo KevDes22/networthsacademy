@@ -15,3 +15,11 @@ Apply [the certification SQL](module-certification-lovable.sql) in Lovable’s S
 - Create two published modules with quizzes. Fail one quiz, verify the score and retry, then pass it. Confirm the certificate is still unavailable until the other module is passed.
 - Request the certificate twice and confirm the same ID is returned. Open the certificate in the student dashboard and check the browser print preview.
 - Sign in as a different learner and verify the first learner’s certificate is unavailable. Change a quiz after someone passes it and verify it must be retaken before issuance. Previously issued certificates remain available.
+## Certificate eligibility for assessed modules
+
+Only published sections with a configured quiz count as assessed modules for certificate eligibility. Published orientation or information sections without quizzes do not block a certificate. A course must still have at least one assessed module, and the learner must complete and pass every assessed module's current quiz revision.
+
+- **Existing deployment:** Apply [the certificate eligibility patch](certificate-ignore-unassessed-modules-lovable.sql) in Lovable's Supabase SQL editor. This replaces only the certification function and preserves existing quiz attempts, learner progress, issued certificates, and authenticated function permissions.
+- **New deployment:** The reference SQL in this folder contains the same eligibility rule; use it when initially setting up module certification.
+
+After applying the patch, reload the learner's course. In the reported course, the introductory “Start here” section without a quiz should no longer appear in the certificate requirements, and the progress should read 6 of 6 assessed modules passed. Then request the certificate and verify it appears under **Certificates**. Do not treat the UI change as complete until the SQL has been applied successfully.
