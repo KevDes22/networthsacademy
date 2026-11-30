@@ -27,12 +27,50 @@ function useCourseCertification(courseId: string | undefined, userId: string, re
     gcTime: 0,
   });
 
+  const [notificationStatus, setNotificationStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const change = useMutation({
     mutationFn: (data: Parameters<typeof action>[0]["data"]) => action({ data }),
-    onSuccess: (data) => client.setQueryData(queryKey, data),
+    onSuccess: (data, variables) => {
+      client.setQueryData(queryKey, data);
+      if (variables.operation !== "submit") return;
+      const submittedModule = data.modules.find((module) => module.sectionId === variables.sectionId);
+      if (!submittedModule?.pendingReview) return;
+
+      // Send from the learner's browser using Formspree's documented AJAX
+      // pattern. The quiz is already saved; email failure must not undo it.
+      setNotificationStatus("sending");
+      void (async () => {
+        const form = new FormData();
+        form.set("_subject", "New quiz submission — Networths Academy");
+        form.set("message", "A learner has submitted quiz answers requiring manual grading. Please review the submission within 24 hours.");
+        form.set("course", courseId ?? "Networths Academy course");
+        form.set("module", submittedModule.sectionId);
+        form.set("review_url", "https://networthsacademy.lovable.app/instructor/courses");
+        try {
+          const response = await fetch("https://formspree.io/f/mwlodwld", {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body: form,
+            mode: "cors",
+            credentials: "omit",
+          });
+          if (!response.ok) {
+            const details = await response.text().catch(() => "");
+            console.error("Formspree notification rejected", response.status, details.slice(0, 500));
+            setNotificationStatus("failed");
+            return;
+          }
+          setNotificationStatus("sent");
+          console.info("Formspree accepted the quiz notification");
+        } catch (error) {
+          console.error("Formspree notification network error", error);
+          setNotificationStatus("failed");
+        }
+      })();
+    },
     onError: () => client.invalidateQueries({ queryKey }),
   });
-  return { query, change };
+  return { query, change, notificationStatus };
 }
 
 export function LearnerCourses({ userId }: { userId: string }) {
@@ -232,6 +270,7 @@ export function LearnerCourses({ userId }: { userId: string }) {
                     <ModuleQuiz
                       module={module}
                       busy={certification.change.isPending}
+                      notificationStatus={certification.notificationStatus}
                       quizHeadingId={`quiz-${section.id}`}
                       onComplete={() =>
                         certification.change.mutate(
