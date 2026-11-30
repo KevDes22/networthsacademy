@@ -13,7 +13,7 @@ import { LessonVideo } from "@/components/academy-lesson-video";
 
 import { updateCourseCertification } from "@/lib/academy-certification.functions";
 
-function useCourseCertification(courseId: string | undefined, userId: string, ready: boolean) {
+function useCourseCertification(courseId: string | undefined, userId: string, ready: boolean, courseTitle: string, sectionTitles: Record<string, string>) {
   const action = useServerFn(updateCourseCertification);
   const client = useQueryClient();
   const queryKey = ["course-certification", userId, courseId];
@@ -43,8 +43,8 @@ function useCourseCertification(courseId: string | undefined, userId: string, re
         const form = new FormData();
         form.set("_subject", "New quiz submission — Networths Academy");
         form.set("message", "A learner has submitted quiz answers requiring manual grading. Please review the submission within 24 hours.");
-        form.set("course", courseId ?? "Networths Academy course");
-        form.set("module", submittedModule.sectionId);
+        form.set("course", courseTitle);
+        form.set("module", sectionTitles[submittedModule.sectionId] ?? "Course module");
         form.set("review_url", "https://networthsacademy.lovable.app/instructor/courses");
         try {
           const response = await fetch("https://formspree.io/f/mwlodwld", {
@@ -98,6 +98,8 @@ export function LearnerCourses({ userId }: { userId: string }) {
     courseId,
     userId,
     course.isSuccess && Boolean(course.data?.sections.length),
+    course.data?.title ?? "Networths Academy",
+    Object.fromEntries((course.data?.sections ?? []).map((section) => [section.id, section.title])),
   );
   const moduleById = new Map(
     certification.query.data?.modules.map((module) => [module.sectionId, module]),
