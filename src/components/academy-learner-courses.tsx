@@ -302,6 +302,13 @@ export function LearnerCourses({ userId }: { userId: string }) {
               eligible={certification.query.data.eligible}
               certificateId={certification.query.data.certificateId}
               busy={certification.change.isPending}
+              modules={certification.query.data.modules.map((module) => ({
+                title: modules.find((section) => section.id === module.sectionId)?.title ?? "Course module",
+                completed: module.completed,
+                passed: module.passed,
+                pendingReview: module.pendingReview,
+                hasQuiz: Boolean(module.quiz),
+              }))}
               onRequest={() => certification.change.mutate({ courseId, operation: "issue" })}
             />
           )}
