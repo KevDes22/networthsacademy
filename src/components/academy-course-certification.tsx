@@ -140,13 +140,16 @@ export function CertificateRequest({
   eligible,
   certificateId,
   busy,
+  modules,
   onRequest,
 }: {
   eligible: boolean;
   certificateId: string | null;
   busy: boolean;
+  modules: { title: string; completed: boolean; passed: boolean; pendingReview: boolean; hasQuiz: boolean }[];
   onRequest: () => void;
 }) {
+  const passedCount = modules.filter((module) => module.passed).length;
   return (
     <section className="mt-6 rounded-md border border-border p-5">
       <h2 className="font-semibold">Course certificate</h2>
@@ -160,8 +163,32 @@ export function CertificateRequest({
         <>
           <p className="mt-2 text-sm text-muted-foreground">
             {eligible
-              ? "You’ve passed every module quiz and can request your certificate."
-              : "Complete and pass the quiz for each published module to request your certificate."}
+              ? "You’ve passed every published module quiz and can request your certificate."
+              : `Certificate progress: ${passedCount} of ${modules.length} published modules passed.`}
+          </p>
+          {!eligible && modules.length > 0 && (
+            <ul className="mt-3 space-y-2 text-sm" aria-label="Certificate requirements">
+              {modules.map((module) => {
+                const status = module.passed
+                  ? "Quiz passed"
+                  : module.pendingReview
+                    ? "Essay answers awaiting instructor review"
+                    : !module.completed
+                      ? "Complete this module first"
+                      : !module.hasQuiz
+                        ? "No quiz has been published by the instructor"
+                        : "Quiz not passed — retake required";
+                return (
+                  <li key={module.title} className="flex flex-wrap items-start justify-between gap-2 border-t border-border pt-2">
+                    <span className="font-medium">{module.title}</span>
+                    <span className={module.passed ? "text-primary" : "text-muted-foreground"}>{status}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-sm text-muted-foreground">
+            Every published module must be completed and its current quiz passed. If a module has no quiz, contact your instructor.
           </p>
           <Button className="mt-3" disabled={busy || !eligible} onClick={onRequest}>
             {busy && eligible ? "Please wait…" : "Request certificate"}
