@@ -86,7 +86,33 @@ export const updateCourseCertification = createServerFn({ method: "POST" })
         : {}),
     });
     if (result.error) throw certificationError(result.error);
-    return courseCertification.parse(result.data);
+    const certification = courseCertification.parse(result.data);
+    if (
+      data.operation === "submit" &&
+      certification.modules.some(
+        (module) => module.sectionId === data.sectionId && module.pendingReview,
+      )
+    ) {
+      // The RPC has already saved the submission. Notification failure must
+      // never turn a successful quiz into a failed submission.
+      try {
+        const response = await fetch("https://formspree.io/f/mwlodwld", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          signal: AbortSignal.timeout(5000),
+          redirect: "error",
+          body: JSON.stringify({
+            subject: "New quiz submission — Networths Academy",
+            message: "Hey! A student at Networths Academy has just submitted their quiz answers. Please review and grade the submission within 24 hours.",
+            review_url: "https://networthsacademy.lovable.app/instructor/courses",
+          }),
+        });
+        if (!response.ok) console.warn("Quiz notification rejected:", response.status);
+      } catch {
+        console.warn("Quiz notification delivery failed");
+      }
+    }
+    return certification;
   });
 
 export const listAcademyCertificates = createServerFn({ method: "POST" })
