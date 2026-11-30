@@ -46,7 +46,7 @@ export function AcademyCertificates({ userId }: { userId: string }) {
               <>
                 <CertificateTemplate certificate={selected} />
                 <Button className="mt-4" onClick={() => window.print()}>
-                  Print or save PDF
+                  Download certificate (PDF)
                 </Button>
               </>
             ) : (
