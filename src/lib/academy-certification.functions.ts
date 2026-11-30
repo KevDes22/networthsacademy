@@ -87,29 +87,33 @@ export const updateCourseCertification = createServerFn({ method: "POST" })
     });
     if (result.error) throw certificationError(result.error);
     const certification = courseCertification.parse(result.data);
-    if (
-      data.operation === "submit" &&
-      certification.modules.some(
-        (module) => module.sectionId === data.sectionId && module.pendingReview,
-      )
-    ) {
+    const submittedModule = certification.modules.find(
+      (module) => module.sectionId === data.sectionId,
+    );
+    const requiresManualGrading = submittedModule?.quiz?.questions.some(
+      (question) => question.type === "essay",
+    ) ?? false;
+    if (data.operation === "submit" && requiresManualGrading) {
       // The RPC has already saved the submission. Notification failure must
       // never turn a successful quiz into a failed submission.
       try {
+        const notification = new URLSearchParams({
+          _subject: "New quiz submission — Networths Academy",
+          message: "Hey! A student at Networths Academy has just submitted quiz answers requiring your review. Please grade the submission within 24 hours.",
+          review_url: "https://networthsacademy.lovable.app/instructor/courses",
+        });
         const response = await fetch("https://formspree.io/f/mwlodwld", {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          signal: AbortSignal.timeout(5000),
-          redirect: "error",
-          body: JSON.stringify({
-            subject: "New quiz submission — Networths Academy",
-            message: "Hey! A student at Networths Academy has just submitted their quiz answers. Please review and grade the submission within 24 hours.",
-            review_url: "https://networthsacademy.lovable.app/instructor/courses",
-          }),
+          headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+          body: notification.toString(),
+          signal: AbortSignal.timeout(10000),
         });
-        if (!response.ok) console.warn("Quiz notification rejected:", response.status);
-      } catch {
-        console.warn("Quiz notification delivery failed");
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          console.error("Formspree quiz notification failed:", response.status, detail.slice(0, 500));
+        }
+      } catch (error) {
+        console.error("Formspree quiz notification delivery failed:", error);
       }
     }
     return certification;
