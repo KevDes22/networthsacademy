@@ -55,6 +55,7 @@ export const courseCertification = z.object({
       sectionId: z.string().uuid(),
       completed: z.boolean(),
       passed: z.boolean(),
+      hasQuiz: z.boolean(),
       pendingReview: z.boolean().default(false),
       score: z.number().int().min(0).max(100).nullable(),
       quiz: z
