@@ -183,20 +183,23 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT count(*), count(*) FILTER (WHERE p.passed AND p.quiz_revision = q.revision),
+  -- Only sections with a configured quiz are assessed for certificate eligibility.
+  -- Published orientation/information sections without quizzes do not block certification.
+  SELECT count(*) FILTER (WHERE q.section_id IS NOT NULL),
+    count(*) FILTER (WHERE q.section_id IS NOT NULL AND p.passed AND p.quiz_revision = q.revision),
     coalesce(jsonb_agg(
       jsonb_build_object(
         'sectionId', s.id, 'completed', p.completed_at IS NOT NULL,
         'passed', coalesce(p.passed AND p.quiz_revision = q.revision, false),
         'score', CASE WHEN p.quiz_revision = q.revision THEN p.score END,
-        'quiz', CASE WHEN q.section_id IS NOT NULL AND p.completed_at IS NOT NULL THEN
+        'quiz', CASE WHEN p.completed_at IS NOT NULL THEN
           jsonb_build_object('revision', q.revision, 'passPercent', q.pass_percent,
             'questions', (SELECT jsonb_agg(jsonb_build_object('prompt', item.value -> 'prompt',
               'choices', item.value -> 'choices') ORDER BY item.position)
               FROM jsonb_array_elements(q.questions) WITH ORDINALITY item(value, position)))
           END
       ) ORDER BY s.position, s.created_at, s.id
-    ), '[]'::jsonb)
+    ) FILTER (WHERE q.section_id IS NOT NULL), '[]'::jsonb)
   INTO module_count, passed_count, module_state
   FROM public.course_sections s
   LEFT JOIN public.academy_module_quizzes q ON q.section_id = s.id
