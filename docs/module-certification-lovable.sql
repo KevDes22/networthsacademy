@@ -191,6 +191,7 @@ BEGIN
       jsonb_build_object(
         'sectionId', s.id, 'completed', p.completed_at IS NOT NULL,
         'passed', coalesce(p.passed AND p.quiz_revision = q.revision, false),
+        'hasQuiz', q.section_id IS NOT NULL,
         'score', CASE WHEN p.quiz_revision = q.revision THEN p.score END,
         'quiz', CASE WHEN p.completed_at IS NOT NULL THEN
           jsonb_build_object('revision', q.revision, 'passPercent', q.pass_percent,
