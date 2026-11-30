@@ -8,6 +8,7 @@ export function ModuleQuiz({
   onComplete,
   onSubmit,
   busy,
+  notificationStatus = "idle",
   quizHeadingId,
 }: {
   module: ModuleCertification;
@@ -15,6 +16,7 @@ export function ModuleQuiz({
   onComplete: () => void;
   onSubmit: (revision: string, answers: QuizAnswer[]) => void;
   busy: boolean;
+  notificationStatus?: "idle" | "sending" | "sent" | "failed";
 }) {
   return (
     <div className="mt-5 space-y-3 border-t border-border pt-4">
@@ -44,6 +46,9 @@ export function ModuleQuiz({
             <p className="font-semibold text-primary">Hi, champion!</p>
             <p className="text-sm">Thanks for submitting your answers to the quiz. Your instructor will grade your submission. Please allow up to 24 hours for grading.</p>
             <p className="text-sm font-medium">Status: Awaiting instructor review</p>
+            {notificationStatus === "sending" && <p className="text-xs text-muted-foreground">Sending instructor email notification…</p>}
+            {notificationStatus === "sent" && <p className="text-xs text-primary">Instructor email notification sent successfully.</p>}
+            {notificationStatus === "failed" && <p className="text-xs text-destructive">Your answers were saved, but the instructor email could not be sent. Please contact the Academy.</p>}
           </div>
         ) : module.quiz ? (
           <LearnerQuiz
