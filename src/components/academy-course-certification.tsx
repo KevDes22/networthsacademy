@@ -40,9 +40,11 @@ export function ModuleQuiz({
             Quiz passed · {module.score}%
           </p>
         ) : module.pendingReview ? (
-          <p role="status" className="text-sm font-medium">
-            Quiz submitted. An instructor will grade your essay answers.
-          </p>
+          <div role="status" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-4">
+            <p className="font-semibold text-primary">Hi, champion!</p>
+            <p className="text-sm">Thanks for submitting your answers to the quiz. Your instructor will grade your submission. Please allow up to 24 hours for grading.</p>
+            <p className="text-sm font-medium">Status: Awaiting instructor review</p>
+          </div>
         ) : module.quiz ? (
           <LearnerQuiz
             key={module.quiz.revision}
@@ -55,7 +57,7 @@ export function ModuleQuiz({
             The instructor hasn’t set this module’s quiz yet.
           </p>
         ))}
-      {module.completed && !module.passed && module.score !== null && (
+      {module.completed && !module.passed && !module.pendingReview && module.score !== null && (
         <p role="status" className="text-sm">
           Score {module.score}%. Review the module and try again.
         </p>
@@ -130,7 +132,7 @@ function LearnerQuiz({
         </fieldset>
       ))}
       <Button type="submit" disabled={busy || !ready}>
-        Submit quiz
+        {busy ? "Submitting…" : "Submit quiz"}
       </Button>
     </form>
   );
