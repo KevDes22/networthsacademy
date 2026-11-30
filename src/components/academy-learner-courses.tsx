@@ -307,7 +307,7 @@ export function LearnerCourses({ userId }: { userId: string }) {
                 completed: module.completed,
                 passed: module.passed,
                 pendingReview: module.pendingReview,
-                hasQuiz: Boolean(module.quiz),
+                hasQuiz: module.hasQuiz,
               }))}
               onRequest={() => certification.change.mutate({ courseId, operation: "issue" })}
             />
