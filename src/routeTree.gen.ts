@@ -20,6 +20,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as VerifyCertificateCertificateIdRouteImport } from './routes/verify-certificate.$certificateId'
 import { Route as AuthenticatedAdminAdministratorsRouteImport } from './routes/_authenticated/admin.administrators'
 import { Route as AuthenticatedAdminCoursesRouteImport } from './routes/_authenticated/admin.courses'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
@@ -86,6 +87,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const VerifyCertificateCertificateIdRoute =
+  VerifyCertificateCertificateIdRouteImport.update({
+    id: '/verify-certificate/$certificateId',
+    path: '/verify-certificate/$certificateId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminAdministratorsRoute =
   AuthenticatedAdminAdministratorsRouteImport.update({
     id: '/admin/administrators',
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/verify-certificate/$certificateId': typeof VerifyCertificateCertificateIdRoute
   '/admin/administrators': typeof AuthenticatedAdminAdministratorsRoute
   '/admin/courses': typeof AuthenticatedAdminCoursesRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
@@ -187,6 +195,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/verify-certificate/$certificateId': typeof VerifyCertificateCertificateIdRoute
   '/admin/administrators': typeof AuthenticatedAdminAdministratorsRoute
   '/admin/courses': typeof AuthenticatedAdminCoursesRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
@@ -212,6 +221,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/verify-certificate/$certificateId': typeof VerifyCertificateCertificateIdRoute
   '/_authenticated/admin/administrators': typeof AuthenticatedAdminAdministratorsRoute
   '/_authenticated/admin/courses': typeof AuthenticatedAdminCoursesRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/dashboard'
+    | '/verify-certificate/$certificateId'
     | '/admin/administrators'
     | '/admin/courses'
     | '/admin/dashboard'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/dashboard'
+    | '/verify-certificate/$certificateId'
     | '/admin/administrators'
     | '/admin/courses'
     | '/admin/dashboard'
@@ -284,6 +296,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/_authenticated/dashboard'
+    | '/verify-certificate/$certificateId'
     | '/_authenticated/admin/administrators'
     | '/_authenticated/admin/courses'
     | '/_authenticated/admin/dashboard'
@@ -308,6 +321,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   TermsRoute: typeof TermsRoute
+  VerifyCertificateCertificateIdRoute: typeof VerifyCertificateCertificateIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -388,6 +402,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/verify-certificate/$certificateId': {
+      id: '/verify-certificate/$certificateId'
+      path: '/verify-certificate/$certificateId'
+      fullPath: '/verify-certificate/$certificateId'
+      preLoaderRoute: typeof VerifyCertificateCertificateIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/administrators': {
       id: '/_authenticated/admin/administrators'
@@ -526,6 +547,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   TermsRoute: TermsRoute,
+  VerifyCertificateCertificateIdRoute: VerifyCertificateCertificateIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

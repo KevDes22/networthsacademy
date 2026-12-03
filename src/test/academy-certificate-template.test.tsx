@@ -13,10 +13,15 @@ describe("Certificate template", () => {
   it("prints official record fields and names the director and stored instructor", () => {
     render(<CertificateTemplate certificate={{ ...certificate, leadInstructorName: "Ada Eze" }} />);
     expect(screen.getByRole("article", { name: "Certificate of Completion" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Scan to verify" })).toHaveAttribute(
+      "href",
+      `https://networthsacademy.lovable.app/verify-certificate/${certificate.id}`,
+    );
     for (const text of [
       "Amara Okafor",
       "Data Analysis",
-      "Destiny Kevin",
+      "Networths Academy",
+      "Barbara Great Eigbiremolen",
       "Ada Eze",
       "Program Director",
       "Lead Instructor",

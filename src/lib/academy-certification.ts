@@ -80,3 +80,14 @@ export const certificateList = z.array(
 export type AuthoredQuiz = z.infer<typeof authoredQuiz>;
 export type ModuleCertification = z.infer<typeof courseCertification>["modules"][number];
 export type AcademyCertificateRecord = z.infer<typeof certificateList>[number];
+
+const certificateDate = new Intl.DateTimeFormat("en-NG", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Africa/Lagos",
+});
+
+export function formatCertificateDate(date: string) {
+  return certificateDate.format(new Date(date));
+}

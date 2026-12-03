@@ -1,19 +1,16 @@
-import { Landmark } from "lucide-react";
-import type { AcademyCertificateRecord } from "@/lib/academy-certification";
+import { QRCodeSVG } from "qrcode.react";
+import { formatCertificateDate, type AcademyCertificateRecord } from "@/lib/academy-certification";
 import "./academy-certificate-template.css";
 
 function textLength(value: string) {
   return value.length > 78 ? "extended" : value.length > 32 ? "long" : undefined;
 }
 
-const issueDate = new Intl.DateTimeFormat("en-NG", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Africa/Lagos",
-});
-
 export function CertificateTemplate({ certificate }: { certificate: AcademyCertificateRecord }) {
+  const verificationUrl = new URL(
+    `/verify-certificate/${encodeURIComponent(certificate.id)}`,
+    "https://networthsacademy.lovable.app",
+  ).href;
   return (
     <div className="academy-certificate-frame">
       <article className="academy-certificate" aria-labelledby="academy-certificate-title">
@@ -25,7 +22,7 @@ export function CertificateTemplate({ certificate }: { certificate: AcademyCerti
         </div>
         <div className="academy-certificate-content">
           <p className="academy-certificate-wordmark" aria-label="Networths Academy">
-            Networths
+            Networths Academy
           </p>
           <h2 id="academy-certificate-title" className="academy-certificate-title">
             Certificate of Completion
@@ -45,14 +42,15 @@ export function CertificateTemplate({ certificate }: { certificate: AcademyCerti
             {certificate.courseTitle}
           </p>
           <div className="academy-certificate-signatories">
-            <Signatory name="Destiny Kevin" role="Program Director" />
-            <div className="academy-certificate-seal" aria-hidden="true">
-              <Landmark />
-            </div>
+            <Signatory name="Barbara Great Eigbiremolen" role="Program Director" />
+            <a className="academy-certificate-verification" href={verificationUrl}>
+              <QRCodeSVG value={verificationUrl} level="M" marginSize={4} aria-hidden="true" />
+              <span>Scan to verify</span>
+            </a>
             <Signatory name={certificate.leadInstructorName} role="Lead Instructor" />
           </div>
           <div className="academy-certificate-details">
-            <p>Issue date: {issueDate.format(new Date(certificate.issuedAt))}</p>
+            <p>Issue date: {formatCertificateDate(certificate.issuedAt)}</p>
             <p>Certificate ID: {certificate.id}</p>
           </div>
         </div>
