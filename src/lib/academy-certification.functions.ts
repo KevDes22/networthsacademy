@@ -116,3 +116,38 @@ export const reviewModuleEssays = createServerFn({ method: "POST" })
     if (result.error) throw certificationError(result.error);
     return essayReviewList.parse(result.data);
   });
+
+// A certificate UUID is the shareable verification identifier. This endpoint performs
+// an exact lookup and returns only the fields a holder can compare against the document.
+export const verifyAcademyCertificate = createServerFn({ method: "GET" })
+  .inputValidator(z.string())
+  .handler(async ({ data }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const id = z.string().uuid().safeParse(data);
+    if (!id.success) return null;
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: certificate, error } = await supabaseAdmin
+      .from("academy_certificates" as never)
+      .select("id, learner_name, course_title, issued_at")
+      .eq("id", id.data)
+      .maybeSingle()
+      .overrideTypes<
+        {
+          id: string;
+          learner_name: string;
+          course_title: string;
+          issued_at: string;
+        },
+        { merge: false }
+      >();
+    if (error) throw new Error("Certificate verification is temporarily unavailable.");
+    if (!certificate) return null;
+    return {
+      id: certificate.id,
+      learnerName: certificate.learner_name,
+      courseTitle: certificate.course_title,
+      issuedAt: certificate.issued_at,
+    };
+  });
