@@ -73,6 +73,7 @@ export const certificateList = z.array(
     id: z.string().uuid(),
     learnerName: z.string(),
     leadInstructorName: z.string().nullable().optional(),
+    currentLeadInstructorName: z.string().optional(),
     courseTitle: z.string(),
     issuedAt: z.string().datetime({ offset: true }),
   }),

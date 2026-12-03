@@ -7,6 +7,8 @@ function textLength(value: string) {
 }
 
 export function CertificateTemplate({ certificate }: { certificate: AcademyCertificateRecord }) {
+  const issuedInstructor = certificate.leadInstructorName?.trim();
+  const currentInstructor = certificate.currentLeadInstructorName;
   const verificationUrl = new URL(
     `/verify-certificate/${encodeURIComponent(certificate.id)}`,
     "https://networthsacademy.lovable.app",
@@ -47,7 +49,14 @@ export function CertificateTemplate({ certificate }: { certificate: AcademyCerti
               <QRCodeSVG value={verificationUrl} level="M" marginSize={4} aria-hidden="true" />
               <span>Scan to verify</span>
             </a>
-            <Signatory name={certificate.leadInstructorName} role="Lead Instructor" />
+            <Signatory
+              name={issuedInstructor || currentInstructor}
+              role={
+                !issuedInstructor && currentInstructor
+                  ? "Current Lead Instructor"
+                  : "Lead Instructor"
+              }
+            />
           </div>
           <div className="academy-certificate-details">
             <p>Issue date: {formatCertificateDate(certificate.issuedAt)}</p>

@@ -32,6 +32,30 @@ describe("Certificate template", () => {
     }
   });
 
+  it("labels a current assignment separately when the historical name is missing", () => {
+    render(
+      <CertificateTemplate
+        certificate={{ ...certificate, currentLeadInstructorName: "Ada Eze" }}
+      />,
+    );
+    expect(screen.getByText("Current Lead Instructor").previousElementSibling).toHaveTextContent(
+      "Ada Eze",
+    );
+  });
+
+  it("preserves the issued instructor name after reassignment", () => {
+    render(
+      <CertificateTemplate
+        certificate={{
+          ...certificate,
+          leadInstructorName: "Ada Eze",
+          currentLeadInstructorName: "Destiny Kevin",
+        }}
+      />,
+    );
+    expect(screen.getByText("Lead Instructor").previousElementSibling).toHaveTextContent("Ada Eze");
+  });
+
   it("supports certificates issued before instructor names were captured", () => {
     render(<CertificateTemplate certificate={certificate} />);
     expect(screen.getByText("Lead Instructor").previousElementSibling).toHaveTextContent("—");
