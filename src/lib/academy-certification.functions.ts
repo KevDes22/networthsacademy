@@ -95,7 +95,18 @@ export const listAcademyCertificates = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const result = await certificationClient(context.supabase).rpc("academy_list_certificates");
     if (result.error) throw certificationError(result.error);
-    return certificateList.parse(result.data);
+    const certificates = certificateList.parse(result.data);
+    const missingIds = certificates
+      .filter((certificate) => !certificate.leadInstructorName?.trim())
+      .map(({ id }) => id);
+    if (!missingIds.length) return certificates;
+
+    // Resolve only certificates already returned by the owner-scoped RPC.
+    const currentNames = await currentCertificateInstructors(context.userId, missingIds);
+    return certificates.map((certificate) => ({
+      ...certificate,
+      currentLeadInstructorName: currentNames.get(certificate.id),
+    }));
   });
 
 export const reviewModuleEssays = createServerFn({ method: "POST" })
@@ -151,3 +162,43 @@ export const verifyAcademyCertificate = createServerFn({ method: "GET" })
       issuedAt: certificate.issued_at,
     };
   });
+
+async function currentCertificateInstructors(learnerId: string, certificateIds: string[]) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const certificates = await supabaseAdmin
+    .from("academy_certificates" as never)
+    .select("id, course_id")
+    .eq("learner_id", learnerId)
+    .in("id", certificateIds)
+    .overrideTypes<Array<{ id: string; course_id: string }>, { merge: false }>();
+  const names = new Map<string, string>();
+  if (certificates.error || !certificates.data?.length) return names;
+
+  const courses = await supabaseAdmin
+    .from("courses")
+    .select("id, instructor_id")
+    .in("id", [...new Set(certificates.data.map(({ course_id }) => course_id))]);
+  if (courses.error) return names;
+  const instructorByCourse = new Map(
+    courses.data.map(({ id, instructor_id }) => [id, instructor_id]),
+  );
+  const instructorIds = [
+    ...new Set(courses.data.flatMap(({ instructor_id }) => (instructor_id ? [instructor_id] : []))),
+  ];
+  if (!instructorIds.length) return names;
+
+  const profiles = await supabaseAdmin
+    .from("profiles")
+    .select("id, full_name")
+    .in("id", instructorIds);
+  if (profiles.error) return names;
+  const nameByInstructor = new Map(
+    profiles.data.map(({ id, full_name }) => [id, full_name?.trim()]),
+  );
+  for (const { id, course_id } of certificates.data) {
+    const instructorId = instructorByCourse.get(course_id);
+    const name = instructorId ? nameByInstructor.get(instructorId) : undefined;
+    if (name) names.set(id, name);
+  }
+  return names;
+}
