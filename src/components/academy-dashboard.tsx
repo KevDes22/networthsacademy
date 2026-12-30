@@ -1,3 +1,4 @@
+import { AcademyBlogManagement } from "./academy-blog-management";
 import { LearnerOverview } from "./academy-learner-overview";
 import { AcademyCertificates } from "./academy-certificates";
 import { LearnerCourses } from './academy-learner-courses';
@@ -13,6 +14,7 @@ import {
   CheckCircle2,
   GraduationCap,
   LayoutDashboard,
+  Newspaper,
   LogOut,
   Menu,
   Search,
@@ -47,6 +49,7 @@ const instructorLinks = [
 const adminLinks = [
   { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+  { to: '/admin/blog', label: 'Blog', icon: Newspaper },
   { to: '/admin/learners', label: 'Learners', icon: Users },
   { to: '/admin/instructors', label: 'Instructors', icon: BriefcaseBusiness },
   { to: '/admin/administrators', label: 'Administrators', icon: ShieldCheck },
@@ -186,6 +189,7 @@ export function DashboardPage({ account, view, adminData, curriculumId }: { acco
         {view === 'instructor-courses' && instructor && (curriculumId
           ? <CourseCurriculumManagement key={curriculumId} courseId={curriculumId} userId={account.profile.id} backTo="/instructor/courses" />
           : <InstructorCourseManagement />)}
+        {view === 'blog' && admin && <AcademyBlogManagement userId={account.profile.id} />}
         {view === 'instructors' && admin && <InstructorManagement />}
 
         {view === 'certificates' && <AcademyCertificates userId={account.profile.id} />}
